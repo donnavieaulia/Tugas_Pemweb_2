@@ -1,16 +1,47 @@
-// Penyimpanan data di memori (array), tanpa database
-const productList = [
-  { id: 1, name: 'Buku', price: 15000 },
-  { id: 2, name: 'Pulpen', price: 5000 },
-];
+import { Prisma } from '@prisma/client';
+import prisma from '../lib/prisma.js';
 
-export const getAll = () => productList;
+const isNotFoundError = (err) =>
+  err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025';
 
-export const getById = (id) => productList.find((item) => item.id === id) ?? null;
+export const getAll = () =>
+  prisma.product.findMany({
+    orderBy: { id: 'asc' },
+  });
 
-export const insert = ({ name, price }) => {
-  const lastId = productList.reduce((max, item) => Math.max(max, item.id), 0);
-  const newProduct = { id: lastId + 1, name, price };
-  productList.push(newProduct);
-  return newProduct;
+export const getById = (id) =>
+  prisma.product.findUnique({
+    where: { id },
+  });
+
+export const insert = ({ name, price }) =>
+  prisma.product.create({
+    data: { name, price },
+  });
+
+export const updateById = async (id, { name, price }) => {
+  try {
+    return await prisma.product.update({
+      where: { id },
+      data: { name, price },
+    });
+  } catch (err) {
+    if (isNotFoundError(err)) {
+      return null;
+    }
+    throw err;
+  }
+};
+
+export const removeById = async (id) => {
+  try {
+    return await prisma.product.delete({
+      where: { id },
+    });
+  } catch (err) {
+    if (isNotFoundError(err)) {
+      return null;
+    }
+    throw err;
+  }
 };

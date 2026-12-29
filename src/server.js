@@ -1,7 +1,19 @@
+import 'dotenv/config';
 import app from './app.js';
+import prisma from './lib/prisma.js';
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server jalan di http://localhost:${PORT}`);
 });
+
+const shutdown = async () => {
+  server.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+};
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
